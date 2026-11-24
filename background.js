@@ -80,7 +80,50 @@ async function claimableGroup(url) {
   return null;
 }
 
+// ---- Pomodoro ----
+const PROMPT_COOLDOWN_MS = 10 * 60 * 1000;
+const POMODORO_URL = chrome.runtime.getURL("pomodoro.html");
+
+async function openPromptWindow() {
+  const existing = await chrome.tabs.query({ url: POMODORO_URL });
+  if (existing.length) {
+    chrome.windows.update(existing[0].windowId, { focused: true });
+    return;
+  }
+  await chrome.windows.create({ url: POMODORO_URL, type: "popup", width: 380, height: 260, focused: true });
+}
+
+async function getPomodoro() {
+  const { pomodoro } = await chrome.storage.local.get("pomodoro");
+  return pomodoro || null;
+}
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== "pomodoro-end") return;
+  const p = await getPomodoro();
+  if (!p || p.status !== "running") return;
+  await chrome.storage.local.set({ pomodoro: { ...p, status: "review" } });
+  openPromptWindow();
+});
+
+// With no active pomodoro, ask for a goal (at most once per cooldown) when a tab is opened.
+async function maybePromptForGoal() {
+  const p = await getPomodoro();
+  if (p && p.status === "running") return;
+  if (p && p.status === "review") return openPromptWindow(); // unanswered review: keep asking
+  const { lastGoalPrompt = 0 } = await chrome.storage.local.get("lastGoalPrompt");
+  if (Date.now() - lastGoalPrompt < PROMPT_COOLDOWN_MS) return;
+  await chrome.storage.local.set({ lastGoalPrompt: Date.now() });
+  openPromptWindow();
+}
+
+chrome.runtime.onStartup.addListener(maybePromptForGoal);
+
 chrome.tabs.onCreated.addListener(async (tab) => {
+  const newUrl = tab.pendingUrl || tab.url || "";
+  if (newUrl.startsWith(POMODORO_URL)) return; // never count/close our own prompt window
+  maybePromptForGoal();
+
   const claim = await claimableGroup(tab.pendingUrl || tab.url);
   if (claim) {
     await moveToGroup(tab.id, claim);

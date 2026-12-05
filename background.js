@@ -81,10 +81,21 @@ async function claimableGroup(url) {
 }
 
 // ---- Pomodoro ----
-const PROMPT_COOLDOWN_MS = 10 * 60 * 1000;
+const PROMPT_COOLDOWN_MS = 15 * 1000; // just enough to stop event-spam while the prompt is opening/closing
 const POMODORO_URL = chrome.runtime.getURL("pomodoro.html");
 
+let opening = false;
 async function openPromptWindow() {
+  if (opening) return;
+  opening = true;
+  try {
+    await openPromptWindowInner();
+  } finally {
+    setTimeout(() => (opening = false), 1000);
+  }
+}
+
+async function openPromptWindowInner() {
   const existing = await chrome.tabs.query({ url: POMODORO_URL });
   if (existing.length) {
     chrome.windows.update(existing[0].windowId, { focused: true });
@@ -106,7 +117,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   openPromptWindow();
 });
 
-// With no active pomodoro, ask for a goal (at most once per cooldown) when a tab is opened.
+// With no active pomodoro, interrupt with a goal prompt on any browser interaction.
 async function maybePromptForGoal() {
   const p = await getPomodoro();
   if (p && p.status === "running") return;
@@ -118,6 +129,36 @@ async function maybePromptForGoal() {
 }
 
 chrome.runtime.onStartup.addListener(maybePromptForGoal);
+
+async function isOwnPromptTab(tabId) {
+  try {
+    const t = await chrome.tabs.get(tabId);
+    return (t.url || t.pendingUrl || "").startsWith(POMODORO_URL);
+  } catch (e) {
+    return false;
+  }
+}
+
+// Switching tabs
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  if (await isOwnPromptTab(tabId)) return;
+  maybePromptForGoal();
+});
+
+// Navigating / loading a page
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status !== "loading" && !changeInfo.url) return;
+  if ((tab.url || "").startsWith(POMODORO_URL)) return;
+  maybePromptForGoal();
+});
+
+// Focusing a Chrome window (e.g. coming back from another app)
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+  const [tab] = await chrome.tabs.query({ active: true, windowId });
+  if (tab && (tab.url || "").startsWith(POMODORO_URL)) return;
+  maybePromptForGoal();
+});
 
 chrome.tabs.onCreated.addListener(async (tab) => {
   const newUrl = tab.pendingUrl || tab.url || "";

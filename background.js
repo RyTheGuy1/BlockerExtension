@@ -58,6 +58,14 @@ const GROUPS = [
   { title: EMAIL_GROUP_TITLE, color: "red", matches: isEmailUrl },
 ];
 
+// Tabs opened by Claude (Claude in Chrome) live in a tab group with "Claude" in its title.
+// They never count toward MAX_TABS and are never auto-closed.
+const CLAUDE_GROUP_RE = /claude/i;
+async function claudeGroupIds() {
+  const groups = await chrome.tabGroups.query({});
+  return new Set(groups.filter((g) => CLAUDE_GROUP_RE.test(g.title || "")).map((g) => g.id));
+}
+
 async function getGroupId(title) {
   const groups = await chrome.tabGroups.query({ title });
   for (const g of groups) {
@@ -171,7 +179,18 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     return;
   }
 
-  const special = new Set();
+  // Claude in Chrome adds its tabs to its own group a moment after creating them.
+  await new Promise((r) => setTimeout(r, 1500));
+  let fresh;
+  try {
+    fresh = await chrome.tabs.get(tab.id);
+  } catch (e) {
+    return; // already closed
+  }
+  const claudeIds = await claudeGroupIds();
+  if (claudeIds.has(fresh.groupId)) return;
+
+  const special = new Set(claudeIds);
   for (const g of GROUPS) {
     const id = await getGroupId(g.title);
     if (id !== null) special.add(id);

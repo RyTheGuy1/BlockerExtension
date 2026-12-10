@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Pomodoro</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 0; padding: 16px; }
+      p { font-size: 0.95em; color: #333; margin: 6px 0; }
+      .goal { font-weight: bold; font-size: 1.05em; color: #000; }
+      .timer { font-size: 2.4em; font-variant-numeric: tabular-nums; margin: 10px 0; }
+      .stats { margin-top: 14px; padding-top: 10px; border-top: 1px solid #eee; }
+      .bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+      .bar .fill { height: 100%; background: #1a73e8; }
+      .bar .fill.met { background: #188038; }
+      .row { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+      input { flex: 1; padding: 6px 8px; font-size: 0.95em; border: 1px solid #ccc; border-radius: 3px; }
+      button { font-size: 0.9em; padding: 4px 12px; border: 1px solid #ccc; background: #fafafa; border-radius: 3px; cursor: pointer; }
+      button.primary { background: #1a73e8; color: white; border-color: #1a73e8; }
+    </style>
+  </head>
+  <body data-standalone="true">
+    <div id="pomodoro"></div>
+    <script src="game.js"></script>
+    <script src="pomodoro.js"></script>
+  </body>
+</html>

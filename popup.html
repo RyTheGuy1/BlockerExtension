@@ -18,16 +18,27 @@
       button.primary { background: #1a73e8; color: white; border-color: #1a73e8; }
       button.primary:hover { background: #1666c1; }
       input { flex: 1; padding: 4px 6px; font-size: 0.9em; border: 1px solid #ccc; border-radius: 3px; }
+      .goal { font-weight: bold; color: #000; }
+      .timer { font-size: 2em; font-variant-numeric: tabular-nums; margin: 6px 0; }
+      .stats { margin-top: 14px; padding-top: 10px; border-top: 1px solid #eee; }
+      .bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+      .bar .fill { height: 100%; background: #1a73e8; }
+      .bar .fill.met { background: #188038; }
+      .row { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
     </style>
   </head>
   <body>
     <h1>Ryan's Incredible URL Blocker</h1>
     <p>Blocks all of YouTube and Instagram's Explore/Reels/Shorts.</p>
+    <h2>Pomodoro</h2>
+    <div id="pomodoro"></div>
+
     <div class="count">
       <strong id="count">0</strong>
       blocked attempts today
     </div>
 
+    <button id="open-report">Pomodoro report</button>
     <button id="open-notes">Open notes panel</button>
 
     <h2>Music mode</h2>
@@ -40,6 +51,8 @@
     <h2>Music playlists</h2>
     <ul id="music-list"></ul>
 
+    <script src="game.js"></script>
+    <script src="pomodoro.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

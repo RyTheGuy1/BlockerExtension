@@ -125,3 +125,8 @@ document.getElementById("open-notes").addEventListener("click", async () => {
   chrome.sidePanel.open({ windowId: win.id });
   window.close();
 });
+
+document.getElementById("open-report").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("report.html") });
+  window.close();
+});
